@@ -57,15 +57,34 @@ local function makeESP(m,h,r)
  if v.b and v.b.Parent then v.b.Adornee=r end
  if v.t and v.t.Parent then v.t.Text=m.Name..' | HP '..math.floor(h.Health)..'/'..math.max(1,math.floor(h.MaxHealth)) end
 end
+local function espMob(m,h,r)
+ if not m or not m.Parent or not h or h.Health<=0 or not r or playerModel(m) then return false end
+ if enemy(m) then return true end
+ local hostile=false
+ local friendly=false
+ local o=m
+ while o and o~=workspace do
+  local n=tostring(o.Name):lower():gsub('[^%w]','')
+  if n:find('enemy',1,true) or n:find('monster',1,true) or n:find('mob',1,true) or n:find('goblin',1,true) or n:find('skeleton',1,true) or n:find('orc',1,true) or n:find('boss',1,true) or n:find('wave',1,true) or n:find('dungeon',1,true) or n:find('stage',1,true) or n:find('room',1,true) or n:find('match',1,true) then hostile=true end
+  if n:find('shop',1,true) or n:find('merchant',1,true) or n:find('blacksmith',1,true) or n:find('vendor',1,true) or n:find('quest',1,true) or n:find('trainer',1,true) or n:find('lobby',1,true) or n:find('town',1,true) or n:find('civilian',1,true) or n:find('villager',1,true) then friendly=true end
+  o=o.Parent
+ end
+ if hostile and not friendly then return true end
+ if friendly then return false end
+ local root=p.Character and p.Character:FindFirstChild('HumanoidRootPart')
+ if root and (r.Position-root.Position).Magnitude<=350 and not r.Anchored then return true end
+ return false
+end
 local function refreshESP()
  if not cfg.esp then return end
  local alive={}
  for _,d in ipairs(workspace:GetDescendants()) do
   if d:IsA('Humanoid') and d.Health>0 then
-   local m=d:FindFirstAncestorOfClass('Model')
-   if m and m~=p.Character and not playerModel(m) and enemy(m) then
+   local m=d.Parent
+   while m and m~=workspace and not m:IsA('Model') do m=m.Parent end
+   if m and m~=workspace then
     local r=m:FindFirstChild('HumanoidRootPart',true) or m.PrimaryPart or m:FindFirstChildWhichIsA('BasePart',true)
-    if r and r:IsA('BasePart') then alive[m]=true; makeESP(m,d,r) end
+    if r and r:IsA('BasePart') and espMob(m,d,r) then alive[m]=true; makeESP(m,d,r) end
    end
   end
  end
